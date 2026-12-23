@@ -267,6 +267,9 @@ def test_la_pantalla_de_fichar_estrena_el_nombre_nuevo(app):
 def test_los_dialogos_crecen_hasta_que_cabe_todo(app):
     from controlhorario.ui import dialogos
 
+    # Windows no dibuja los diálogos de una ventana oculta: medirían 1 px.
+    app.deiconify()
+    app.update()
     for crear in (
         lambda: dialogos.DialogoFichajeManual(app, app.tema, "Ana"),
         lambda: dialogos.DialogoPeriodo(app, app.tema),
