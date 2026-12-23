@@ -86,6 +86,15 @@ jobs:
           }
           Stop-Process -Id $p.Id -Force
           Write-Host 'El ejecutable arranca correctamente.'
+          # La ventana de contraseña olvidada tiene que verse, no sólo abrirse.
+          $p = Start-Process -FilePath $exe -PassThru -ArgumentList `
+            '--restablecer-clave', "`"$env:APPDATA\ControlHorario`""
+          Start-Sleep -Seconds 10
+          $p.Refresh()
+          if ($p.HasExited) { throw 'La ventana de contraseña olvidada se ha cerrado sola.' }
+          Write-Host "Ventana: $($p.MainWindowTitle)"
+          if ($p.MainWindowTitle -ne 'Contraseña nueva') { throw 'No se ve la ventana de contraseña nueva.' }
+          Stop-Process -Id $p.Id -Force
 
       - name: Crear el instalador
         shell: pwsh

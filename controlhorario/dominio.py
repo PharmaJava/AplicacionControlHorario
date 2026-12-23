@@ -594,6 +594,34 @@ def ultimo_evento(
 # Vista efectiva: aplica las rectificaciones sobre los originales
 # --------------------------------------------------------------------------- #
 
+# Los fichajes de cada persona ya corregidos, para no releer años de histórico
+# en cada refresco.  Clave: persona; valor: la huella de su último evento y el
+# resultado.  El libro sólo crece y cada huella encadena las anteriores, así que
+# mientras no cambien ni la huella ni el recuento, el resultado es el mismo.
+_efectivos: dict[int, tuple[tuple, list[Evento]]] = {}
+
+
+def _efectivos_de(conexion: sqlite3.Connection, trabajador_id: int) -> list[Evento]:
+    total, ultimo = conexion.execute(
+        "SELECT COUNT(*), MAX(id) FROM eventos WHERE trabajador_id = ?",
+        (trabajador_id,),
+    ).fetchone()
+    if not total:
+        return []
+    huella = conexion.execute(
+        "SELECT hash FROM eventos WHERE id = ?", (ultimo,)
+    ).fetchone()[0]
+    guardado = _efectivos.get(trabajador_id)
+    if guardado is None or guardado[0] != (total, huella):
+        filas = conexion.execute(
+            "SELECT * FROM eventos WHERE trabajador_id = ? ORDER BY ts_utc, id",
+            (trabajador_id,),
+        ).fetchall()
+        guardado = ((total, huella), _corregir(filas))
+        _efectivos[trabajador_id] = guardado
+    return list(guardado[1])
+
+
 def eventos_efectivos(
     conexion: sqlite3.Connection,
     *,
@@ -607,16 +635,21 @@ def eventos_efectivos(
     posteriores al rango pedido) y el filtro por fechas se aplica al final,
     sobre el momento ya corregido.
     """
-    condicion, parametros = "", []
     if trabajador_id is not None:
-        condicion = " WHERE trabajador_id = ?"
-        parametros.append(trabajador_id)
-    filas = list(
-        conexion.execute(
-            f"SELECT * FROM eventos{condicion} ORDER BY ts_utc, id", parametros
+        resultado = _efectivos_de(conexion, trabajador_id)
+    else:
+        resultado = _corregir(
+            conexion.execute("SELECT * FROM eventos ORDER BY ts_utc, id").fetchall()
         )
-    )
+    if desde is not None:
+        resultado = [e for e in resultado if e.momento >= desde]
+    if hasta is not None:
+        resultado = [e for e in resultado if e.momento <= hasta]
+    return resultado
 
+
+def _corregir(filas: Sequence[sqlite3.Row]) -> list[Evento]:
+    """Aplica las rectificaciones y anulaciones a los fichajes originales."""
     correcciones: dict[int, sqlite3.Row] = {}
     anulados: set[int] = set()
     for fila in filas:
@@ -658,10 +691,6 @@ def eventos_efectivos(
         )
 
     resultado.sort(key=lambda e: (e.momento, e.id))
-    if desde is not None:
-        resultado = [e for e in resultado if e.momento >= desde]
-    if hasta is not None:
-        resultado = [e for e in resultado if e.momento <= hasta]
     return resultado
 
 

@@ -445,6 +445,25 @@ def diagnostico(
             )
         )
 
+    # A la vista de todos y sin poder quitarlo: si no fue quien administra, que
+    # se entere.
+    cambio = conexion.execute(
+        "SELECT ts_utc FROM auditoria WHERE accion = 'CLAVE_ADMIN_RESTABLECIDA' "
+        "AND ts_utc >= ? ORDER BY id DESC LIMIT 1",
+        (db.a_iso(db.ahora_utc() - dt.timedelta(days=30)),),
+    ).fetchone()
+    if cambio:
+        cuando = db.a_local(db.desde_iso(cambio["ts_utc"]))
+        alertas.append(
+            Alerta(
+                "CLAVE_RESTABLECIDA",
+                INFO,
+                "La contraseña de administración se cambió con «La he olvidado» "
+                f"el {cuando:%d/%m/%Y a las %H:%M}. Si no has sido tú, cámbiala.",
+                "seguridad del registro",
+            )
+        )
+
     caducan = db.eventos_proximos_a_caducar(conexion, ajustes.anios_conservacion)
     if caducan:
         alertas.append(

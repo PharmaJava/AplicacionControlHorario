@@ -17,10 +17,9 @@ def main() -> int:
     if "--diagnostico" in sys.argv:
         return _diagnostico()
     try:
-        from controlhorario.ui.app import ejecutar
+        from controlhorario.__main__ import main as abrir
 
-        ejecutar()
-        return 0
+        return abrir()
     except SystemExit:
         raise
     except BaseException:
