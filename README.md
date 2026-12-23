@@ -5,7 +5,7 @@
 
 <p align="center">
   <b>Registro de jornada laboral para pequeñas empresas.</b><br>
-  Conforme al artículo 34.9 del Estatuto de los Trabajadores · versión 2026.1.3
+  Conforme al artículo 34.9 del Estatuto de los Trabajadores · versión 2026.1.4
 </p>
 
 ---

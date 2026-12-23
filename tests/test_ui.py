@@ -408,3 +408,11 @@ def test_actualizar_a_mano_pregunta_antes_de_cerrar(app, nueva, monkeypatch, ace
     app.actualizador.version = version
     app.actualizador.instalar_ahora()
     assert bool(lanzados) is acepta
+
+
+def test_se_puede_copiar_el_correo_de_donaciones(app):
+    from controlhorario.version import CORREO_DONACIONES
+
+    app.navegar("acerca")
+    app._vistas["acerca"].copiar_correo()
+    assert app.clipboard_get() == CORREO_DONACIONES

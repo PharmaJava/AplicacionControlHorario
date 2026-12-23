@@ -10,7 +10,7 @@
 ; ---------------------------------------------------------------------------
 
 #ifndef MiVersion
-  #define MiVersion "2026.1.3"
+  #define MiVersion "2026.1.4"
 #endif
 #ifndef MiOrigen
   #define MiOrigen "..\dist\ControlHorario"
