@@ -5,6 +5,9 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import subprocess
+import sys
+import time
 
 import pytest
 
@@ -89,3 +92,39 @@ def test_si_el_instalador_falla_se_reabre_lo_que_habia():
     orden = act.orden_de_instalacion(r"C:\Mis cosas\i.exe", r"C:\Un sitio\c.exe")
     assert orden.startswith(r'cmd /d /s /c ""C:\Mis cosas\i.exe" /SILENT')
     assert orden.endswith(r'|| start "" "C:\Un sitio\c.exe""')
+
+
+def test_se_nota_si_la_carpeta_admite_escritura(tmp_path):
+    assert act._se_puede_escribir(tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_una_carpeta_denegada_se_intenta_una_sola_vez(monkeypatch, tmp_path):
+    intentos = []
+
+    def denegado(*a, **_k):
+        intentos.append(a)
+        if len(intentos) > 50:
+            pytest.fail("reintenta sin fin")
+        raise PermissionError(13, "Acceso denegado")
+
+    monkeypatch.setattr(act.os, "open", denegado)
+    assert not act._se_puede_escribir(tmp_path)
+    assert len(intentos) == 1
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="permisos de Windows")
+def test_instalado_para_todos_los_usuarios(monkeypatch, tmp_path):
+    """Como en «Archivos de programa»: leer sí, crear ficheros no."""
+    (tmp_path / "unins000.exe").touch()
+    monkeypatch.setattr(act, "esta_empaquetado", lambda: True)
+    monkeypatch.setattr(act, "directorio_ejecutable", lambda: tmp_path)
+    assert act.puede_instalarse()
+    todos = "*S-1-1-0"
+    subprocess.run(["icacls", str(tmp_path), "/deny", f"{todos}:(WD)"], check=True)
+    try:
+        antes = time.monotonic()
+        assert not act.puede_instalarse()
+        assert time.monotonic() - antes < 2
+    finally:
+        subprocess.run(["icacls", str(tmp_path), "/remove:d", todos], check=True)

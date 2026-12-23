@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026.1.3 — diciembre de 2026
+
+- **El programa se quedaba sin responder al entrar en «Acerca de»**, o a los
+  pocos segundos de abrirlo si había una versión nueva. Pasaba al instalarlo para
+  todos los usuarios del equipo. Corregido.
+
 ## 2026.1.2 — diciembre de 2026
 
 - **Contraseña olvidada**: al pedirla hay un botón «La he olvidado» para poner

@@ -136,11 +136,23 @@ def puede_instalarse() -> bool:
     carpeta = directorio_ejecutable()
     if not (carpeta / "unins000.exe").exists():
         return False
+    return _se_puede_escribir(carpeta)
+
+
+def _se_puede_escribir(carpeta: Path) -> bool:
+    """Un solo intento. Si se instaló para todo el equipo, Windows lo deniega.
+
+    Aquí no vale ``tempfile``: en Windows toma la denegación por un nombre
+    repetido y prueba con otro, miles de millones de veces, con la ventana
+    bloqueada mientras tanto.
+    """
+    prueba = carpeta / f"escritura-{os.getpid()}.tmp"
     try:
-        with tempfile.TemporaryFile(dir=carpeta):
-            return True
-    except OSError:  # instalado para todo el equipo: hace falta administrador
+        os.close(os.open(prueba, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        prueba.unlink()
+    except OSError:
         return False
+    return True
 
 
 def orden_de_instalacion(instalador: Path, programa: Path) -> str:
