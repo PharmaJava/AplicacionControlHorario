@@ -1,6 +1,6 @@
 """Versión de la aplicación."""
 
-__version__ = "2026.1.1"
+__version__ = "2026.1.2"
 
 NOMBRE_APP = "Control Horario"
 NOMBRE_LARGO = "Control Horario · Registro de jornada"

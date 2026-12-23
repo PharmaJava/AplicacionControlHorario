@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import datetime as dt
+import sys
 import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Any
 
+from .. import restablecer
 from ..config import MODALIDADES, ROLES
 from ..dominio import Trabajador
 from ..seguridad import (
@@ -67,6 +69,7 @@ class Dialogo(tk.Toplevel):
             self,
             max(int(self.ancho * self.tema.escala), self.winfo_reqwidth()),
             max(int(self.alto * self.tema.escala), self.winfo_reqheight()),
+            sobre=self.master.winfo_toplevel(),
         )
 
     def mostrar(self) -> Any:
@@ -126,10 +129,36 @@ class DialogoAcceso(Dialogo):
         self.entrada.pack(fill="x", pady=(4, 0))
         self.entrada.focus_set()
         self.botones("Entrar")
+        ttk.Button(
+            self.pie, text="La he olvidado", command=self.olvidada
+        ).pack(side="left")
 
     def aceptar(self) -> None:
         self.resultado = self.entrada.get()
         self.destroy()
+
+    def olvidada(self) -> None:
+        """Pone una nueva quien administre este ordenador."""
+        if not sys.platform.startswith("win"):
+            messagebox.showinfo(
+                "Contraseña olvidada",
+                "Abre un terminal con tu usuario y ejecuta:\n\n"
+                f"python -m controlhorario {restablecer.OPCION}",
+                parent=self,
+            )
+            return
+        if not messagebox.askokcancel(
+            "Contraseña olvidada",
+            "Puedes poner una nueva si administras este ordenador: Windows te "
+            "pedirá permiso.\n\nLos fichajes no se tocan y el cambio queda "
+            "anotado.",
+            parent=self,
+        ):
+            return
+        if restablecer.pedir_permiso():
+            self.cancelar()
+        else:
+            self.error("Windows no ha dado permiso. La contraseña no ha cambiado.")
 
 
 # --------------------------------------------------------------------------- #
@@ -248,14 +277,17 @@ class AsistenteInicial(Dialogo):
 class DialogoCambiarClave(Dialogo):
     ancho, alto = 460, 330
 
-    def __init__(self, padre: tk.Misc, tema: Tema) -> None:
-        super().__init__(padre, tema, "Cambiar la contraseña")
+    def __init__(self, padre: tk.Misc, tema: Tema, olvidada: bool = False) -> None:
+        super().__init__(
+            padre, tema, "Contraseña nueva" if olvidada else "Cambiar la contraseña"
+        )
         tarjeta = Tarjeta(self.cuerpo, tema)
         tarjeta.pack(fill="x")
         marco, self.actual = campo(
             tarjeta.cuerpo, "Contraseña actual", ancho=36, mostrar="●"
         )
-        marco.pack(fill="x", pady=(0, 10))
+        if not olvidada:
+            marco.pack(fill="x", pady=(0, 10))
         marco, self.nueva1 = campo(
             tarjeta.cuerpo, "Contraseña nueva", ancho=36, mostrar="●"
         )
@@ -264,8 +296,15 @@ class DialogoCambiarClave(Dialogo):
             tarjeta.cuerpo, "Repítela", ancho=36, mostrar="●"
         )
         marco.pack(fill="x")
+        ttk.Label(
+            tarjeta.cuerpo,
+            text="Vale una frase de 16 letras o más, con espacios. Si es más corta "
+            "(mínimo 12), mezcla mayúsculas, minúsculas y números.",
+            style="Suave.TLabel", justify="left",
+            wraplength=int(380 * tema.escala),
+        ).pack(anchor="w", pady=(10, 0))
         self.botones("Cambiar")
-        self.actual.focus_set()
+        (self.nueva1 if olvidada else self.actual).focus_set()
 
     def aceptar(self) -> None:
         if self.nueva1.get() != self.nueva2.get():

@@ -18,9 +18,20 @@ def main() -> int:
         )
         return 1
 
+    from . import restablecer
+
+    if sys.argv[1:2] == [restablecer.OPCION]:
+        return restablecer.ejecutar(sys.argv[2:])
+
+    from . import cuelgues
     from .ui.app import ejecutar
 
-    ejecutar()
+    cuelgues.empezar()
+
+    try:
+        ejecutar()
+    finally:
+        cuelgues.terminar()
     return 0
 
 

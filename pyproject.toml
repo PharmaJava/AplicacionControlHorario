@@ -1,6 +1,6 @@
 [project]
 name = "controlhorario"
-version = "2026.1.1"
+version = "2026.1.2"
 description = "Registro de jornada laboral conforme al art. 34.9 del Estatuto de los Trabajadores"
 readme = "README.md"
 requires-python = ">=3.10"

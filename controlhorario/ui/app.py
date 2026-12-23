@@ -7,7 +7,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from .. import actualizaciones, db, migracion, normativa
+from .. import actualizaciones, cuelgues, db, migracion, normativa
 from ..config import Ajustes, directorio_datos
 from ..empaquetado import ruta_recurso
 from ..dominio import Trabajador, listar_trabajadores
@@ -66,6 +66,7 @@ class Aplicacion(tk.Tk):
         self.after(200, self._primera_ejecucion)
         self._vigilar_sesion()
         self.actualizador.arrancar()
+        self._latir()
 
     # -- construcción -------------------------------------------------------- #
     def _construir(self) -> None:
@@ -269,6 +270,10 @@ class Aplicacion(tk.Tk):
                 "sin usarla.", "aviso",
             )
         self.after(30_000, self._vigilar_sesion)
+
+    def _latir(self) -> None:
+        cuelgues.latido()
+        self.after(2_000, self._latir)
 
     def desocupada(self, segundos: int) -> bool:
         """¿Nadie está usando el programa desde hace un rato?"""

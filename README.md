@@ -5,7 +5,7 @@
 
 <p align="center">
   <b>Registro de jornada laboral para pequeñas empresas.</b><br>
-  Conforme al artículo 34.9 del Estatuto de los Trabajadores · versión 2026.1.1
+  Conforme al artículo 34.9 del Estatuto de los Trabajadores · versión 2026.1.2
 </p>
 
 ---
@@ -282,6 +282,24 @@ administración. Se entra con el botón **Acceder a la gestión** de la esquina
 inferior izquierda, y se sale con **Salir de la gestión**. Si te olvidas, se
 cierra sola a los 15 minutos sin usarla: el equipo suele estar en una zona
 común y no conviene dejar los datos del personal a la vista.
+
+**¿Has olvidado la contraseña?** Al pedírtela, pulsa **La he olvidado**. Windows
+pedirá el permiso de un administrador del ordenador y podrás poner una nueva. No
+se pierde ningún dato y el cambio queda anotado en la auditoría. No existe una
+contraseña maestra, a propósito: abriría la gestión de todas las empresas que
+usan el programa.
+
+> En el ordenador donde ficha la plantilla conviene usar una cuenta de Windows
+> **sin** permisos de administrador. Si la cuenta los tiene, Windows sólo pregunta
+> «Sí o No» y cualquiera que esté delante podría cambiar la contraseña. El Panel
+> lo avisa durante 30 días.
+
+### Si el programa se queda bloqueado
+
+Si la ventana deja de responder más de 20 segundos, el programa apunta en qué
+estaba en `%APPDATA%\ControlHorario\cuelgues.log`. Ese fichero sólo contiene
+nombres de funciones del programa, sin datos de la plantilla, y es lo que hace
+falta para encontrar la causa.
 
 ### Si tienes una inspección de trabajo
 

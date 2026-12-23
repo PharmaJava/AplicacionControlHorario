@@ -277,3 +277,18 @@ def test_no_se_ficha_en_el_futuro(conexion, trabajador):
     with pytest.raises(dom.ErrorDominio, match="todavía no ha llegado"):
         dom.rectificar(conexion, evento.id, momento_nuevo=manana,
                        motivo="mes equivocado", autor="admin")
+
+
+def test_los_fichajes_guardados_en_memoria_se_ponen_al_dia(conexion, trabajador):
+    entrada = dom.fichar(
+        conexion, trabajador.id, "ENTRADA", momento=utc(2026, 3, 2, 8)
+    )
+    assert len(dom.eventos_efectivos(conexion, trabajador_id=trabajador.id)) == 1
+    dom.rectificar(
+        conexion, entrada.id, momento_nuevo=utc(2026, 3, 2, 9),
+        motivo="llegó más tarde", autor="admin",
+    )
+    [corregido] = dom.eventos_efectivos(conexion, trabajador_id=trabajador.id)
+    assert corregido.momento == utc(2026, 3, 2, 9)
+    dom.fichar(conexion, trabajador.id, "SALIDA", momento=utc(2026, 3, 2, 14))
+    assert len(dom.eventos_efectivos(conexion, trabajador_id=trabajador.id)) == 2

@@ -336,8 +336,22 @@ def separador(padre: tk.Misc, tema: Tema, pady: int = 12) -> tk.Frame:
     return linea
 
 
-def centrar(ventana: tk.Misc, ancho: int, alto: int) -> None:
+def centrar(
+    ventana: tk.Misc, ancho: int, alto: int, sobre: tk.Misc | None = None
+) -> None:
+    """Centra en la pantalla, o encima de otra ventana si está a la vista.
+
+    Con dos monitores, un diálogo centrado en el principal puede no verse desde
+    el otro, y el programa parecería colgado esperando la respuesta.
+    """
     ventana.update_idletasks()
+    if sobre is not None and sobre.winfo_viewable():
+        x = sobre.winfo_rootx() + (sobre.winfo_width() - ancho) // 2
+        y = sobre.winfo_rooty() + max(0, (sobre.winfo_height() - alto) // 3)
+        if 0 <= y < ventana.winfo_screenheight():  # que no se salga por abajo
+            y = max(0, min(y, ventana.winfo_screenheight() - alto - 60))
+        ventana.geometry(f"{ancho}x{alto}+{x}+{y}")
+        return
     pantalla_ancho = ventana.winfo_screenwidth()
     pantalla_alto = ventana.winfo_screenheight()
     x = max(0, (pantalla_ancho - ancho) // 2)
@@ -388,6 +402,7 @@ class CampoAutocompletado(ConTareas, ttk.Frame):
             borderwidth=0, exportselection=False,
         )
         self._visible = False
+        self._vigilancia: str | None = None
 
         self.entrada.bind("<KeyRelease>", self._al_teclear)
         self.entrada.bind("<Down>", self._bajar)
@@ -461,7 +476,8 @@ class CampoAutocompletado(ConTareas, ttk.Frame):
         self._lista.place(x=x, y=y, width=self.entrada.winfo_width())
         self._lista.lift()
         self._visible = True
-        self.programar(200, self._vigilar_visibilidad)
+        self.cancelar_tarea(self._vigilancia)
+        self._vigilancia = self.programar(200, self._vigilar_visibilidad)
 
     def _vigilar_visibilidad(self) -> None:
         """Recoge la lista si el campo ha dejado de estar a la vista."""
@@ -474,7 +490,7 @@ class CampoAutocompletado(ConTareas, ttk.Frame):
         if not visible:
             self._ocultar()
             return
-        self.programar(200, self._vigilar_visibilidad)
+        self._vigilancia = self.programar(200, self._vigilar_visibilidad)
 
     def _ocultar(self) -> None:
         if self._visible:

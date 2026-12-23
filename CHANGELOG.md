@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## 2026.1.2 — diciembre de 2026
+
+- **Contraseña olvidada**: al pedirla hay un botón «La he olvidado» para poner
+  una nueva con el permiso de un administrador del ordenador. No se pierde
+  ningún dato y el cambio queda anotado en la auditoría y avisado en el Panel.
+- **Panel más ligero**: cada medio minuto releía el histórico completo de toda la
+  plantilla, y con años de fichajes la ventana se paraba. Ahora sólo lee lo que
+  ha cambiado.
+- **Los diálogos se abren sobre la ventana del programa.** Con dos monitores
+  podían salir en el otro y parecía que el programa se había colgado.
+- Si el programa se bloquea, deja apuntado en `cuelgues.log` en qué estaba.
+
 ## 2026.1.1 — diciembre de 2026
 
 ### Acerca de y actualizaciones
