@@ -1,6 +1,6 @@
 """Versión de la aplicación."""
 
-__version__ = "2026.1.4"
+__version__ = "2026.1.5"
 
 NOMBRE_APP = "Control Horario"
 NOMBRE_LARGO = "Control Horario · Registro de jornada"
@@ -10,6 +10,11 @@ AUTOR = "PharmaJava"
 
 WEB = "https://conveniodefarmacia.com"
 
+# Página de PayPal donde se dona: quien dona elige la cantidad.
+URL_DONACIONES = (
+    "https://www.paypal.com/donate/?business=5DNVQN44U8DUA&no_recurring=0"
+    "&currency_code=EUR"
+)
 # Cuenta de PayPal que se enseña en «Acerca de» para quien quiera donar.
 CORREO_DONACIONES = "boarding87@gmail.com"
 

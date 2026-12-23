@@ -18,6 +18,7 @@ from ..version import (
     CORREO_DONACIONES,
     NOMBRE_APP,
     NOMBRE_LARGO,
+    URL_DONACIONES,
     WEB,
     __version__,
     credito,
@@ -1891,10 +1892,15 @@ class VistaAcerca(Vista):
         )
         texto.configure(state="disabled")
         texto.pack(fill="x", pady=(8, 8))
+        fila = ttk.Frame(tarjeta.cuerpo, style="Superficie.TFrame")
+        fila.pack(fill="x")
         ttk.Button(
-            tarjeta.cuerpo, text="Copiar el correo de PayPal",
-            command=self.copiar_correo,
-        ).pack(anchor="w")
+            fila, text="Donar con PayPal", style="Primario.TButton",
+            command=lambda: webbrowser.open(URL_DONACIONES),
+        ).pack(side="left")
+        ttk.Button(
+            fila, text="Copiar el correo de PayPal", command=self.copiar_correo,
+        ).pack(side="left", padx=(8, 0))
         ttk.Label(
             tarjeta.cuerpo,
             text="Donar es voluntario y no da ninguna ventaja: el programa es igual "

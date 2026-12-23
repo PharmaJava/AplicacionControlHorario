@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 2026.1.5 — diciembre de 2026
+
+- **Donar con PayPal**: el botón nuevo de «Acerca de» abre la página de PayPal en
+  el navegador. El correo se puede seguir copiando.
+
 ## 2026.1.4 — diciembre de 2026
 
 - **Apoyar el proyecto**: en «Acerca de» se puede copiar el correo de PayPal
