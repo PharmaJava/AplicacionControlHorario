@@ -1,6 +1,6 @@
 """Versión de la aplicación."""
 
-__version__ = "2026.1.3"
+__version__ = "2026.1.4"
 
 NOMBRE_APP = "Control Horario"
 NOMBRE_LARGO = "Control Horario · Registro de jornada"
@@ -10,9 +10,8 @@ AUTOR = "PharmaJava"
 
 WEB = "https://conveniodefarmacia.com"
 
-# Enlace de PayPal para donaciones (por ejemplo, el de paypal.me). Mientras esté
-# vacío, «Acerca de» no enseña la tarjeta de donación.
-URL_DONACIONES = ""
+# Cuenta de PayPal que se enseña en «Acerca de» para quien quiera donar.
+CORREO_DONACIONES = "boarding87@gmail.com"
 
 
 def anio() -> str:

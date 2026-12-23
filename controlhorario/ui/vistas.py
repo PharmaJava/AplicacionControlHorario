@@ -15,8 +15,9 @@ from ..dominio import ErrorDominio, formatear_horas
 from ..seguridad import hash_secreto, verificar_secreto
 from ..version import (
     AUTOR,
+    CORREO_DONACIONES,
+    NOMBRE_APP,
     NOMBRE_LARGO,
-    URL_DONACIONES,
     WEB,
     __version__,
     credito,
@@ -1825,13 +1826,7 @@ class VistaAcerca(Vista):
             "formación para la farmacia.",
             [("Abrir la web", lambda: webbrowser.open(WEB))],
         )
-        if URL_DONACIONES:
-            self._tarjeta(
-                "Apoya el proyecto",
-                "Si te gusta el programa y apoyas el software libre, puedes hacer "
-                "una donación. Es voluntaria: el programa funciona igual sin ella.",
-                [("Donar con PayPal", lambda: webbrowser.open(URL_DONACIONES))],
-            )
+        self._donacion()
         ttk.Label(self, text=credito(), style="SuaveFondo.TLabel").pack(
             side="bottom", anchor="w"
         )
@@ -1874,6 +1869,43 @@ class VistaAcerca(Vista):
             style="Suave.TLabel", justify="left",
             wraplength=int(560 * self.tema.escala),
         ).pack(anchor="w", pady=(8, 0))
+
+    def _donacion(self) -> None:
+        tarjeta = Tarjeta(self, self.tema)
+        tarjeta.pack(fill="x", pady=(0, 12))
+        ttk.Label(
+            tarjeta.cuerpo, text="Apoyar el proyecto", style="Seccion.TLabel"
+        ).pack(anchor="w")
+        p = self.tema.paleta
+        # Un Text y no una etiqueta, para llevar negrita dentro de la frase.
+        texto = tk.Text(
+            tarjeta.cuerpo, height=2, wrap="word", bd=0, highlightthickness=0,
+            bg=p.superficie, fg=p.texto, font=self.tema.f_normal, cursor="arrow",
+            padx=0, pady=0, takefocus=False,
+        )
+        texto.tag_configure("fuerte", font=self.tema.f_negrita)
+        texto.insert("end", f"¿Te ha gustado {NOMBRE_APP}?", "fuerte")
+        texto.insert(
+            "end", " Apoya el software gratuito con una donación por PayPal a "
+            f"{CORREO_DONACIONES}.",
+        )
+        texto.configure(state="disabled")
+        texto.pack(fill="x", pady=(8, 8))
+        ttk.Button(
+            tarjeta.cuerpo, text="Copiar el correo de PayPal",
+            command=self.copiar_correo,
+        ).pack(anchor="w")
+        ttk.Label(
+            tarjeta.cuerpo,
+            text="Donar es voluntario y no da ninguna ventaja: el programa es igual "
+            "para todos.",
+            style="Suave.TLabel",
+        ).pack(anchor="w", pady=(8, 0))
+
+    def copiar_correo(self) -> None:
+        self.clipboard_clear()
+        self.clipboard_append(CORREO_DONACIONES)
+        self.app.aviso("Correo de PayPal copiado.", "exito")
 
     def _tarjeta(self, titulo: str, texto: str, botones: list) -> None:
         tarjeta = Tarjeta(self, self.tema)

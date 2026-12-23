@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 2026.1.4 — diciembre de 2026
+
+- **Apoyar el proyecto**: en «Acerca de» se puede copiar el correo de PayPal
+  para hacer una donación. Es voluntaria y no cambia nada en el programa.
+
 ## 2026.1.3 — diciembre de 2026
 
 - **El programa se quedaba sin responder al entrar en «Acerca de»**, o a los
