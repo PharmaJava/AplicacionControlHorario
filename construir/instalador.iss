@@ -10,7 +10,7 @@
 ; ---------------------------------------------------------------------------
 
 #ifndef MiVersion
-  #define MiVersion "2026.1.0"
+  #define MiVersion "2026.1.1"
 #endif
 #ifndef MiOrigen
   #define MiOrigen "..\dist\ControlHorario"
@@ -64,9 +64,10 @@ spanish.DatosConservados=Los registros de jornada NO se borran al desinstalar.
 
 [Tasks]
 Name: "escritorio"; Description: "{cm:CrearAccesoEscritorio}"; \
-    GroupDescription: "{cm:AdditionalIcons}"
+    GroupDescription: "{cm:AdditionalIcons}"; Check: not EsActualizacion
 Name: "arranque"; Description: "{cm:ArranqueAutomatico}"; \
-    GroupDescription: "{cm:GrupoTerminal}"; Flags: unchecked
+    GroupDescription: "{cm:GrupoTerminal}"; Flags: unchecked; \
+    Check: not EsActualizacion
 
 [Files]
 ; La carpeta que genera PyInstaller, con el .exe y todas sus dependencias.
@@ -85,6 +86,8 @@ Name: "{userstartup}\{#MiNombre}";   Filename: "{app}\{#MiEjecutable}"; \
 [Run]
 Filename: "{app}\{#MiEjecutable}"; Description: "{cm:AbrirPrograma}"; \
     Flags: nowait postinstall skipifsilent
+; Cuando se actualiza desde el propio programa, se vuelve a abrir solo.
+Filename: "{app}\{#MiEjecutable}"; Flags: nowait; Check: EsActualizacion
 
 [UninstallDelete]
 ; Sólo se borra lo que instalamos. La carpeta de datos de %APPDATA% queda
@@ -100,6 +103,14 @@ Type: filesandordirs; Name: "{app}\_internal"
 const
   SALTO = #13#10;
   SALTO2 = #13#10#13#10;
+
+{ El programa se actualiza a sí mismo lanzando este instalador con
+  /ACTUALIZACION=1. Ahí no hay nadie para contestar preguntas, y los accesos
+  directos se dejan como los tenga cada cual. }
+function EsActualizacion: Boolean;
+begin
+  Result := ExpandConstant('{param:ACTUALIZACION|0}') = '1';
+end;
 
 { ---------------------------------------------------------------------------
   Limpieza de la versión de 2024
@@ -280,7 +291,7 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssPostInstall then
+  if (CurStep = ssPostInstall) and not EsActualizacion then
   begin
     RetirarVersionAntigua;
     AvisarDelHistorico;

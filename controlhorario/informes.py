@@ -485,8 +485,17 @@ def exportar_trabajador(
             + ", ".join(observaciones)
         )
 
+    # A tiempo parcial, el art. 12.4.c) ET pide además totalizar por meses y
+    # entregar la copia con la nómina.
+    meses: dict[str, int] = {}
+    for jornada in jornadas:
+        mes = f"{db.a_local(jornada.inicio):%m/%Y}"
+        meses[mes] = meses.get(mes, 0) + jornada.minutos_trabajados(
+            ajustes.pausas_computan_como_trabajo
+        )
     lineas += [
         "-" * 68,
+        *(f"Total {mes}     : {formatear_horas(m)}" for mes, m in meses.items()),
         f"TOTAL DEL PERIODO : {formatear_horas(total)} en {len(jornadas)} jornada(s)",
         "",
         "Este documento reproduce el registro diario de jornada previsto en el",

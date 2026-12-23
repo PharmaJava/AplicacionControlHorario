@@ -522,6 +522,10 @@ def _cortes_purga(conexion: sqlite3.Connection) -> list[dict[str, Any]]:
     return datos if isinstance(datos, list) else []
 
 
+# Art. 34.9 ET. Es un suelo: se puede conservar más tiempo, nunca menos.
+ANIOS_CONSERVACION_LEGAL = 4
+
+
 def purgar_caducados(
     conexion: sqlite3.Connection, anios: int = 4, actor: str = "sistema"
 ) -> int:
@@ -532,6 +536,7 @@ def purgar_caducados(
     empuja en sentido contrario a guardarlos indefinidamente.  Esta purga es
     voluntaria y siempre queda anotada en la auditoría.
     """
+    anios = max(anios, ANIOS_CONSERVACION_LEGAL)
     limite = a_iso(ahora_utc() - dt.timedelta(days=int(365.25 * anios)))
     pendientes = conexion.execute(
         "SELECT COUNT(*) AS n FROM eventos WHERE ts_utc < ?", (limite,)

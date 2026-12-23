@@ -55,9 +55,22 @@ class Dialogo(tk.Toplevel):
             self.pie, text=texto_aceptar, style=estilo, command=self.aceptar
         ).pack(side="right", padx=(0, 8))
 
+    def colocar(self) -> None:
+        """Centra la ventana, agrandándola si el contenido no cabe.
+
+        ``ancho`` y ``alto`` son un mínimo: el tamaño real del texto depende
+        del equipo, y con una medida fija los botones llegaban a quedar
+        cortados por debajo.
+        """
+        self.update_idletasks()
+        centrar(
+            self,
+            max(int(self.ancho * self.tema.escala), self.winfo_reqwidth()),
+            max(int(self.alto * self.tema.escala), self.winfo_reqheight()),
+        )
+
     def mostrar(self) -> Any:
-        centrar(self, int(self.ancho * self.tema.escala),
-                int(self.alto * self.tema.escala))
+        self.colocar()
         self.grab_set()
         self.wait_window()
         return self.resultado
@@ -147,21 +160,27 @@ class AsistenteInicial(Dialogo):
         tarjeta.pack(fill="x")
         marco, self.empresa = campo(tarjeta.cuerpo, "Razón social", ancho=40)
         marco.pack(fill="x", pady=(0, 10))
-        marco, self.cif = campo(tarjeta.cuerpo, "CIF / NIF", ancho=40)
-        marco.pack(fill="x", pady=(0, 10))
-        marco, self.centro = campo(tarjeta.cuerpo, "Centro de trabajo", ancho=40)
-        marco.pack(fill="x")
+        # Por parejas: en columna, la ventana no cabía en un portátil pequeño y
+        # el botón «Empezar» quedaba fuera de la pantalla.
+        fila = ttk.Frame(tarjeta.cuerpo, style="Superficie.TFrame")
+        fila.pack(fill="x")
+        marco, self.cif = campo(fila, "CIF / NIF", ancho=18)
+        marco.pack(side="left", fill="x", expand=True, padx=(0, 12))
+        marco, self.centro = campo(fila, "Centro de trabajo", ancho=18)
+        marco.pack(side="left", fill="x", expand=True)
 
         tarjeta2 = Tarjeta(self.cuerpo, tema)
         tarjeta2.pack(fill="x", pady=(12, 0))
+        fila = ttk.Frame(tarjeta2.cuerpo, style="Superficie.TFrame")
+        fila.pack(fill="x")
         marco, self.clave1 = campo(
-            tarjeta2.cuerpo, "Contraseña de administración", ancho=40, mostrar="●"
+            fila, "Contraseña de administración", ancho=18, mostrar="●"
         )
-        marco.pack(fill="x", pady=(0, 10))
+        marco.pack(side="left", fill="x", expand=True, padx=(0, 12))
         marco, self.clave2 = campo(
-            tarjeta2.cuerpo, "Repite la contraseña", ancho=40, mostrar="●"
+            fila, "Repite la contraseña", ancho=18, mostrar="●"
         )
-        marco.pack(fill="x")
+        marco.pack(side="left", fill="x", expand=True)
         ttk.Label(
             tarjeta2.cuerpo,
             text=(
@@ -231,15 +250,19 @@ class DialogoCambiarClave(Dialogo):
 
     def __init__(self, padre: tk.Misc, tema: Tema) -> None:
         super().__init__(padre, tema, "Cambiar la contraseña")
+        tarjeta = Tarjeta(self.cuerpo, tema)
+        tarjeta.pack(fill="x")
         marco, self.actual = campo(
-            self.cuerpo, "Contraseña actual", ancho=36, mostrar="●"
+            tarjeta.cuerpo, "Contraseña actual", ancho=36, mostrar="●"
         )
         marco.pack(fill="x", pady=(0, 10))
         marco, self.nueva1 = campo(
-            self.cuerpo, "Contraseña nueva", ancho=36, mostrar="●"
+            tarjeta.cuerpo, "Contraseña nueva", ancho=36, mostrar="●"
         )
         marco.pack(fill="x", pady=(0, 10))
-        marco, self.nueva2 = campo(self.cuerpo, "Repítela", ancho=36, mostrar="●")
+        marco, self.nueva2 = campo(
+            tarjeta.cuerpo, "Repítela", ancho=36, mostrar="●"
+        )
         marco.pack(fill="x")
         self.botones("Cambiar")
         self.actual.focus_set()
@@ -513,7 +536,11 @@ class DialogoFichajeManual(Dialogo):
 
     ancho, alto = 520, 440
 
-    def __init__(self, padre: tk.Misc, tema: Tema, nombre: str) -> None:
+    def __init__(
+        self, padre: tk.Misc, tema: Tema, nombre: str,
+        tipo: str = "ENTRADA", momento: str | None = None,
+        tipo_fijo: bool = False,
+    ) -> None:
         super().__init__(padre, tema, "Registrar fichaje manual")
         ttk.Label(
             self.cuerpo,
@@ -533,12 +560,17 @@ class DialogoFichajeManual(Dialogo):
             tarjeta.cuerpo, state="readonly", width=24,
             values=["ENTRADA", "SALIDA", "PAUSA_INICIO", "PAUSA_FIN", "INCIDENCIA"],
         )
-        self.tipo.set("ENTRADA")
+        self.tipo.set(tipo)
+        if tipo_fijo:
+            self.tipo.configure(state="disabled")
         self.tipo.pack(fill="x", pady=(3, 10))
 
         marco, self.momento = campo(
             tarjeta.cuerpo, "Fecha y hora (dd/mm/aaaa HH:MM)", ancho=28,
-            valor=dt.datetime.now().strftime("%d/%m/%Y %H:%M"),
+            valor=(
+                dt.datetime.now().strftime("%d/%m/%Y %H:%M")
+                if momento is None else momento
+            ),
         )
         marco.pack(fill="x", pady=(0, 10))
 
@@ -595,13 +627,15 @@ class DialogoPeriodo(Dialogo):
                 command=lambda e=etiqueta: self._atajo(e),
             ).pack(side="left", padx=(0, 6))
 
+        tarjeta = Tarjeta(self.cuerpo, tema)
+        tarjeta.pack(fill="x")
         marco, self.desde = campo(
-            self.cuerpo, "Desde (dd/mm/aaaa)", ancho=20,
+            tarjeta.cuerpo, "Desde (dd/mm/aaaa)", ancho=20,
             valor=inicio_mes.strftime("%d/%m/%Y"),
         )
         marco.pack(fill="x", pady=(0, 10))
         marco, self.hasta = campo(
-            self.cuerpo, "Hasta (dd/mm/aaaa)", ancho=20,
+            tarjeta.cuerpo, "Hasta (dd/mm/aaaa)", ancho=20,
             valor=hoy.strftime("%d/%m/%Y"),
         )
         marco.pack(fill="x")

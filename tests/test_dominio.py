@@ -266,3 +266,14 @@ def test_la_salida_registrada_desde_el_panel_deja_su_procedencia(
     assert evento.origen == "PANEL"
     assert evento.autor == "admin"
     assert dom.estado_actual(conexion, trabajador.id) == dom.FUERA
+
+
+def test_no_se_ficha_en_el_futuro(conexion, trabajador):
+    """Bloquearía los fichajes siguientes hasta que llegara ese día."""
+    manana = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1)
+    with pytest.raises(dom.ErrorDominio, match="todavía no ha llegado"):
+        dom.fichar(conexion, trabajador.id, "ENTRADA", momento=manana)
+    evento = dom.fichar(conexion, trabajador.id, "ENTRADA")
+    with pytest.raises(dom.ErrorDominio, match="todavía no ha llegado"):
+        dom.rectificar(conexion, evento.id, momento_nuevo=manana,
+                       motivo="mes equivocado", autor="admin")

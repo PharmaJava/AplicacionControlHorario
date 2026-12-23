@@ -10,6 +10,37 @@ from tkinter import ttk
 from .tema import Tema
 
 
+class ConTareas:
+    """Tareas diferidas que se cancelan solas al destruir el widget.
+
+    Una tarea de ``after`` que sobrevive a su widget acaba en un error de Tk.
+    Con las pantallas reconstruyéndose al cambiar de tema, conviene que cada
+    una recoja las suyas.
+    """
+
+    def programar(self, milisegundos: int, orden: Callable[[], None]) -> str:
+        pendientes = self.__dict__.setdefault("_pendientes", set())
+
+        def ejecutar() -> None:
+            pendientes.discard(tarea)
+            orden()
+
+        tarea = self.after(milisegundos, ejecutar)
+        pendientes.add(tarea)
+        return tarea
+
+    def cancelar_tarea(self, tarea: str | None) -> None:
+        pendientes = self.__dict__.get("_pendientes", set())
+        if tarea in pendientes:
+            pendientes.discard(tarea)
+            self.after_cancel(tarea)
+
+    def destroy(self) -> None:
+        for tarea in list(self.__dict__.get("_pendientes", ())):
+            self.cancelar_tarea(tarea)
+        super().destroy()
+
+
 class Tarjeta(tk.Frame):
     """Panel con superficie propia y borde de un píxel."""
 
@@ -195,7 +226,7 @@ class Tabla(ttk.Frame):
             selectmode=seleccion,
         )
         for clave, titulo, ancho in columnas:
-            self.arbol.heading(clave, text=titulo)
+            self.arbol.heading(clave, text=titulo, anchor="w")
             self.arbol.column(
                 clave, width=int(ancho * tema.escala), anchor="w", stretch=True
             )
@@ -214,6 +245,18 @@ class Tabla(ttk.Frame):
         self.arbol.tag_configure("exito", background=p.exito_suave, foreground=p.exito)
         self.arbol.tag_configure("apagado", foreground=p.texto_suave)
 
+    def columnas(self, visibles: dict[str, tuple[str, int]]) -> None:
+        """Deja a la vista sólo esas columnas, con su título y su ancho."""
+        self.arbol.configure(displaycolumns=list(visibles))
+        for clave, (titulo, ancho) in visibles.items():
+            self.arbol.heading(clave, text=titulo, anchor="w")
+            self.arbol.column(clave, width=int(ancho * self.tema.escala))
+
+    def elegir(self, iid: str) -> None:
+        self.arbol.selection_set(iid)
+        self.arbol.focus(iid)
+        self.arbol.see(iid)
+
     def limpiar(self) -> None:
         self.arbol.delete(*self.arbol.get_children())
 
@@ -225,6 +268,48 @@ class Tabla(ttk.Frame):
     def seleccionado(self) -> str | None:
         seleccion = self.arbol.selection()
         return seleccion[0] if seleccion else None
+
+
+class ListaAvisos(ttk.Frame):
+    """Avisos con el texto completo, uno debajo de otro.
+
+    En una tabla cada fila ocupa una sola línea y el final del aviso, que es
+    donde se dice qué hacer, quedaba cortado.
+    """
+
+    def __init__(self, padre: tk.Misc, tema: Tema) -> None:
+        super().__init__(padre, style="Superficie.TFrame")
+        p = tema.paleta
+        self.texto = tk.Text(
+            self, width=36, height=6, wrap="word", state="disabled",
+            bg=p.superficie, fg=p.texto, font=tema.f_normal, bd=0,
+            highlightthickness=0, cursor="arrow", padx=0, pady=0,
+            takefocus=False,
+        )
+        barra = ttk.Scrollbar(self, orient="vertical", command=self.texto.yview)
+        self.texto.configure(yscrollcommand=barra.set)
+        barra.pack(side="right", fill="y")
+        self.texto.pack(side="left", fill="both", expand=True, padx=(0, 8))
+        for nombre, color in (("grave", p.error), ("aviso", p.aviso),
+                              ("info", p.primario), ("exito", p.exito)):
+            self.texto.tag_configure(
+                nombre, foreground=color, font=tema.f_negrita, spacing1=6
+            )
+        self.texto.tag_configure("norma", foreground=p.texto_suave,
+                                 font=tema.f_pequena, spacing3=8)
+
+    def pintar(self, avisos: list[tuple[str, str, str]]) -> None:
+        """Cada aviso es (nivel, mensaje, norma)."""
+        self.texto.configure(state="normal")
+        self.texto.delete("1.0", "end")
+        for nivel, mensaje, norma in avisos:
+            self.texto.insert("end", f"{nivel.capitalize()}\n", nivel)
+            self.texto.insert("end", f"{mensaje}\n")
+            self.texto.insert("end", f"{norma}\n", "norma")
+        if not avisos:
+            self.texto.insert("end", "Todo en orden\n", "exito")
+            self.texto.insert("end", "No hay nada pendiente de revisar.")
+        self.texto.configure(state="disabled")
 
 
 def campo(
@@ -261,12 +346,12 @@ def centrar(ventana: tk.Misc, ancho: int, alto: int) -> None:
 
 
 __all__ = [
-    "Aviso", "Fecha", "Pastilla", "Reloj", "Tabla", "Tarjeta",
-    "campo", "centrar", "separador",
+    "Aviso", "ConTareas", "Fecha", "ListaAvisos", "Pastilla", "Reloj", "Tabla",
+    "Tarjeta", "campo", "centrar", "separador",
 ]
 
 
-class CampoAutocompletado(ttk.Frame):
+class CampoAutocompletado(ConTareas, ttk.Frame):
     """Campo de texto que sugiere mientras se escribe.
 
     Pensado para el código de trabajador en el terminal: se puede teclear el
@@ -376,7 +461,7 @@ class CampoAutocompletado(ttk.Frame):
         self._lista.place(x=x, y=y, width=self.entrada.winfo_width())
         self._lista.lift()
         self._visible = True
-        self.after(200, self._vigilar_visibilidad)
+        self.programar(200, self._vigilar_visibilidad)
 
     def _vigilar_visibilidad(self) -> None:
         """Recoge la lista si el campo ha dejado de estar a la vista."""
@@ -389,7 +474,7 @@ class CampoAutocompletado(ttk.Frame):
         if not visible:
             self._ocultar()
             return
-        self.after(200, self._vigilar_visibilidad)
+        self.programar(200, self._vigilar_visibilidad)
 
     def _ocultar(self) -> None:
         if self._visible:
@@ -399,7 +484,7 @@ class CampoAutocompletado(ttk.Frame):
     def _quizas_ocultar(self, _evento) -> None:
         # Sin retardo, el clic sobre la lista llega después de ocultarla y no
         # se llega a elegir nada.
-        self.after(150, self._ocultar)
+        self.programar(150, self._ocultar)
 
     def _bajar(self, _evento) -> str:
         if not self._visible:

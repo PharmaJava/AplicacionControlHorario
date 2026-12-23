@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 
 
-from controlhorario import dominio as dom, normativa
+from controlhorario import db, dominio as dom, normativa
 
 from .conftest import utc
 
@@ -186,3 +186,160 @@ def test_diagnostico_detecta_integridad_rota(conexion, trabajador, ajustes, cifr
         conexion, dom.listar_trabajadores(conexion, cifrador), ajustes
     )
     assert "INTEGRIDAD" in _codigos(alertas)
+
+
+def test_diagnostico_no_avisa_de_quien_esta_trabajando(
+    conexion, trabajador, ajustes, cifrador
+):
+    """Una jornada en curso no es una salida olvidada."""
+    ahora = db.ahora_utc()
+    dom.fichar(conexion, trabajador.id, "ENTRADA", momento=ahora - dt.timedelta(hours=3))
+    alertas = normativa.diagnostico(
+        conexion, dom.listar_trabajadores(conexion, cifrador), ajustes
+    )
+    assert "JORNADAS_ABIERTAS" not in _codigos(alertas)
+
+
+def test_diagnostico_dice_de_quien_falta_la_salida(
+    conexion, trabajador, ajustes, cifrador
+):
+    entrada = db.ahora_utc() - dt.timedelta(hours=30)
+    dom.fichar(conexion, trabajador.id, "ENTRADA", momento=entrada)
+    alertas = normativa.diagnostico(
+        conexion, dom.listar_trabajadores(conexion, cifrador), ajustes
+    )
+    alerta = next(a for a in alertas if a.codigo == "JORNADAS_ABIERTAS")
+    assert trabajador.nombre in alerta.mensaje
+    assert f"{db.a_local(entrada):%d/%m/%Y}" in alerta.mensaje
+
+
+def test_una_jornada_antigua_sin_salida_es_solo_informacion(
+    conexion, trabajador, ajustes, cifrador
+):
+    """Con jornadas posteriores ya no se puede completar."""
+    for dia in (2, 3):
+        db.registrar_evento(
+            conexion, trabajador_id=trabajador.id, tipo="ENTRADA",
+            ts_utc=db.a_iso(utc(2026, 3, dia, 8)), modalidad="PRESENCIAL",
+            origen="MIGRADO", autor="importacion",
+        )
+    dom.fichar(conexion, trabajador.id, "SALIDA", momento=utc(2026, 3, 3, 16))
+    alertas = normativa.diagnostico(
+        conexion, dom.listar_trabajadores(conexion, cifrador), ajustes
+    )
+    alerta = next(a for a in alertas if a.codigo == "JORNADAS_INCOMPLETAS")
+    assert alerta.gravedad == normativa.INFO
+    assert "JORNADAS_ABIERTAS" not in _codigos(alertas)
+
+
+def test_el_turno_de_noche_no_es_una_salida_dudosa():
+    def abierta(horas):
+        return dom.Jornada(trabajador_id=1, inicio=ahora - dt.timedelta(hours=horas))
+
+    ahora = db.a_local(utc(2026, 3, 3, 12)).replace(hour=9, minute=0)
+    assert not normativa.salida_dudosa(abierta(10), ahora)
+    assert normativa.salida_dudosa(abierta(15), ahora)
+
+
+# --------------------------------------------------------------------------- #
+# Jornada partida, menores y descanso semanal
+# --------------------------------------------------------------------------- #
+
+def _alertas(conexion, trabajador, ajustes):
+    return normativa.analizar_trabajador(
+        dom.jornadas_de(conexion, trabajador.id), trabajador, ajustes
+    )
+
+
+def test_el_mediodia_no_es_descanso_entre_jornadas(conexion, trabajador, ajustes):
+    for dia in (2, 3):
+        _jornada(conexion, trabajador.id, dia, 9, 13)
+        _jornada(conexion, trabajador.id, dia, 16, 20)
+    codigos = _codigos(_alertas(conexion, trabajador, ajustes))
+    assert "DESCANSO_ENTRE_JORNADAS" not in codigos
+    assert "JORNADA_DIARIA" not in codigos
+
+
+def test_la_jornada_partida_se_suma_por_dia(conexion, trabajador, ajustes):
+    _jornada(conexion, trabajador.id, 2, 8, 13)
+    _jornada(conexion, trabajador.id, 2, 15, 20)
+    alertas = [
+        a for a in _alertas(conexion, trabajador, ajustes)
+        if a.codigo == "JORNADA_DIARIA"
+    ]
+    assert len(alertas) == 1
+    assert "10h" in alertas[0].mensaje
+
+
+def test_descanso_semanal_entre_36_y_48_horas_es_aviso(conexion, trabajador, ajustes):
+    """STS 274/2026: el día y medio no absorbe las doce horas diarias."""
+    for dia in range(2, 8):                      # lunes a sábado, hasta las 20
+        _jornada(conexion, trabajador.id, dia, 12, 20)
+    _jornada(conexion, trabajador.id, 9, 9, 17)  # 37 h después, el lunes
+    alerta = next(
+        a for a in _alertas(conexion, trabajador, ajustes)
+        if a.codigo == "DESCANSO_SEMANAL"
+    )
+    assert alerta.gravedad == normativa.AVISO
+
+
+def test_descanso_semanal_de_fin_de_semana_completo(conexion, trabajador, ajustes):
+    for dia in (2, 3, 4, 5, 6, 9, 10, 11, 12, 13):
+        _jornada(conexion, trabajador.id, dia, 9, 13)
+        _jornada(conexion, trabajador.id, dia, 16, 20)
+    assert "DESCANSO_SEMANAL" not in _codigos(_alertas(conexion, trabajador, ajustes))
+
+
+def test_descanso_semanal_acumulado_en_catorce_dias(conexion, trabajador, ajustes):
+    for dia in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16):  # descansa del 12 al 15
+        _jornada(conexion, trabajador.id, dia, 8, 15)
+    assert "DESCANSO_SEMANAL" not in _codigos(_alertas(conexion, trabajador, ajustes))
+
+
+def _descansos(conexion, trabajador, ajustes):
+    return [
+        a for a in _alertas(conexion, trabajador, ajustes)
+        if a.codigo == "DESCANSO_SEMANAL"
+    ]
+
+
+def test_guardia_de_fin_de_semana_compensada_despues(conexion, trabajador, ajustes):
+    """Trabaja de lunes a domingo y libra el lunes y el martes siguientes."""
+    for dia in (2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 16):
+        _jornada(conexion, trabajador.id, dia, 8, 14)
+    assert _descansos(conexion, trabajador, ajustes) == []
+
+
+def test_alta_a_mitad_de_semana_no_es_falta_de_descanso(conexion, trabajador, ajustes):
+    for dia in (18, 19, 20, 21, 22, 23, 24, 25, 26, 27):
+        _jornada(conexion, trabajador.id, dia, 8, 14)
+    assert _descansos(conexion, trabajador, ajustes) == []
+
+
+def test_un_descanso_largo_no_vale_para_tres_semanas(conexion, trabajador, ajustes):
+    for dia in (*range(2, 12), *range(16, 23)):  # libra del 12 al 15
+        _jornada(conexion, trabajador.id, dia, 8, 14)
+    assert len(_descansos(conexion, trabajador, ajustes)) == 1
+
+
+def test_sabado_por_la_manana_da_un_solo_aviso(conexion, trabajador, ajustes):
+    for dia in (2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16):
+        _jornada(conexion, trabajador.id, dia, 9, 13)
+    alertas = _descansos(conexion, trabajador, ajustes)
+    assert [a.gravedad for a in alertas] == [normativa.AVISO]
+    assert alertas[0].mensaje.startswith("2 semanas")
+
+
+def test_cenar_en_el_turno_de_noche_no_parte_la_jornada(conexion, trabajador, ajustes):
+    """Se junta aunque se vuelva pasada la medianoche, y noche a noche."""
+    for dia in (2, 3):
+        for tipo, momento in (
+            ("ENTRADA", utc(2026, 3, dia, 19)),
+            ("SALIDA", utc(2026, 3, dia, 22, 30)),
+            ("ENTRADA", utc(2026, 3, dia, 23, 30)),
+            ("SALIDA", utc(2026, 3, dia + 1, 4)),
+        ):
+            dom.fichar(conexion, trabajador.id, tipo, momento=momento)
+    codigos = _codigos(_alertas(conexion, trabajador, ajustes))
+    assert "DESCANSO_ENTRE_JORNADAS" not in codigos
+    assert "JORNADA_DIARIA" not in codigos

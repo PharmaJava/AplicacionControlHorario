@@ -1,9 +1,41 @@
 # Registro de cambios
 
-## 2026.1.0 — septiembre de 2026
+## 2026.1.1 — diciembre de 2026
 
-Reescritura completa a partir de la versión de 2024. Los datos se conservan:
-al arrancar, el programa se ofrece a importar la base de datos anterior.
+### Acerca de y actualizaciones
+
+- **El programa se actualiza solo.** Busca la última versión publicada en
+  GitHub, comprueba que el instalador ha llegado íntegro y lo instala cuando
+  nadie está usando el programa. Se puede desactivar, o hacerlo a mano, en la
+  pantalla nueva **Acerca de**. La versión portátil avisa y lleva a la descarga.
+- **Acerca de** enlaza también con
+  [conveniodefarmacia.com](https://conveniodefarmacia.com).
+
+### Avisos legales revisados
+
+- **Jornada partida**: el mediodía ya no se marca como «falta de descanso entre
+  jornadas», y las horas de mañana y tarde se suman para el máximo diario.
+- **Descanso semanal**: se piden 48 horas seguidas (36 más las 12 diarias), como
+  interpretó el Tribunal Supremo en marzo de 2026. Se admite acumularlo en
+  catorce días y ya no se confunde el fin de semana con falta de descanso.
+- **Menores de 18 años**: el máximo es de 8 horas al día.
+- El plazo de conservación no puede bajar de cuatro años.
+- El informe individual totaliza las horas por meses, como pide la ley a tiempo
+  parcial.
+
+### Pantallas
+
+- **El Panel se actualiza solo** cada medio minuto y enseña los avisos con el
+  texto completo; antes el final quedaba cortado.
+- **Registros**: lo más reciente sale arriba, el total de horas se ve entero y
+  con doble clic en un día se llega a sus fichajes para corregirlos. Las
+  columnas de «Ver fichajes sueltos» llevan ya su título correcto, y una
+  jornada en curso muestra las horas que lleva.
+- **El tema claro u oscuro cambia al momento**, sin reiniciar y sin perder lo
+  que se estuviera escribiendo en Ajustes. En el oscuro se leen los botones de fichar y
+  desaparecen los marcos blancos.
+- La rueda del ratón mueve la pantalla de Ajustes, y el nombre de la empresa en
+  «Fichar» cambia en cuanto se guarda.
 
 ### Facilidad de uso en el día a día
 
@@ -30,6 +62,25 @@ al arrancar, el programa se ofrece a importar la base de datos anterior.
 
 ### Arreglos
 
+- **Ventanas con los botones cortados**: en el fichaje manual y en la
+  configuración inicial, los botones de aceptar quedaban fuera de la ventana.
+  Ahora crece hasta que cabe todo.
+- **Quien está trabajando ya no cuenta como aviso.** El Panel decía «sin fichaje
+  de salida» de cualquiera con la jornada en curso. Ahora sólo avisa cuando han
+  pasado más de 16 horas, y dice de quién y de qué día.
+- **Salidas olvidadas**: a quien se iba sin fichar y volvía al día siguiente, el
+  terminal y el doble clic del Panel le ponían la hora actual y le apuntaban
+  toda la noche trabajada. Ahora se pregunta a qué hora salió, con su motivo, y
+  queda marcado como anotado a mano. Un turno de noche normal se cierra en el
+  terminal como siempre.
+- **No se admiten fichajes en el futuro**: equivocarse de mes al anotar uno a
+  mano dejaba a esa persona sin poder fichar hasta esa fecha.
+- Las jornadas antiguas sin salida que ya no se pueden completar se muestran
+  como información, no como un aviso pendiente.
+- **La gestión se cerraba a los 15 minutos aunque se estuviera usando.** Ahora
+  cuentan desde el último clic o tecla en una pantalla de gestión.
+- **El terminal se cierra solo al minuto** si alguien se identifica y se marcha
+  sin pulsar nada: antes, el siguiente podía fichar en su nombre.
 - **Purgar lo caducado dejaba el registro marcado como «ALTERADO».** La purga
   que ofrece el propio programa borra fichajes que ya han cumplido el plazo de
   conservación y eso abre un hueco en la cadena de integridad, que hasta ahora
@@ -42,6 +93,11 @@ al arrancar, el programa se ofrece a importar la base de datos anterior.
   pantalla siguiente al cambiar de sección.
 - El reloj y la fecha seguían programando repintados después de cerrarse la
   ventana.
+
+## 2026.1.0 — septiembre de 2026
+
+Reescritura completa a partir de la versión de 2024. Los datos se conservan:
+al arrancar, el programa se ofrece a importar la base de datos anterior.
 
 ### Contraseñas
 

@@ -448,6 +448,15 @@ def estado_actual(conexion: sqlite3.Connection, trabajador_id: int) -> str:
 TIPOS_FICHAJE = tuple(t for t in TIPOS_EVENTO if t != "RECTIFICACION")
 
 
+def _exigir_pasado(momento: dt.datetime) -> None:
+    """Un fichaje en el futuro bloquearía los siguientes hasta ese día."""
+    if momento > db.ahora_utc() + dt.timedelta(minutes=1):
+        raise ErrorDominio(
+            f"El {db.a_local(momento):%d/%m/%Y a las %H:%M} todavía no ha "
+            "llegado. Revisa la fecha y la hora."
+        )
+
+
 def fichar(
     conexion: sqlite3.Connection,
     trabajador_id: int,
@@ -472,6 +481,7 @@ def fichar(
         )
 
     momento = momento or db.ahora_utc()
+    _exigir_pasado(momento)
     ultimo = ultimo_evento(conexion, trabajador_id)
     if ultimo and momento < ultimo.momento:
         raise ErrorDominio(
@@ -520,6 +530,8 @@ def rectificar(
         raise ErrorDominio("No se rectifica una rectificación; corrige el original.")
     if not anular and momento_nuevo is None:
         raise ErrorDominio("Indica la nueva fecha y hora o marca la anulación.")
+    if momento_nuevo is not None:
+        _exigir_pasado(momento_nuevo)
 
     nuevo_id = db.registrar_evento(
         conexion,
