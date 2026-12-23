@@ -114,7 +114,8 @@ class Ajustes:
     # las 6 horas (30 minutos para menores de 18 años si supera 4 horas y media).
     pausa_minima_minutos: int = 15
     umbral_pausa_horas: float = 6.0
-    # Art. 37.1 ET: descanso semanal mínimo de día y medio ininterrumpido.
+    # Art. 37.1 ET: descanso semanal mínimo de día y medio ininterrumpido. Se
+    # suma a las 12 horas entre jornadas, no las absorbe (STS 274/2026).
     descanso_semanal_horas: float = 36.0
     # Art. 35.2 ET: máximo 80 horas extraordinarias al año.
     horas_extra_anuales: int = 80
@@ -128,6 +129,12 @@ class Ajustes:
     tema: str = "claro"  # "claro" u "oscuro"
     modo_terminal: bool = False  # arranca en pantalla de fichaje a pantalla completa
     copia_automatica: bool = True
+
+    # Actualizaciones
+    actualizar_solo: bool = True
+    # Última versión que se intentó instalar: si al volver a abrir no es la que
+    # está en marcha, falló, y no se reintenta sola.
+    version_intentada: str = ""
 
     def rotulo(self) -> str:
         """Lo que se lee en pantalla: el nombre corto si lo hay.

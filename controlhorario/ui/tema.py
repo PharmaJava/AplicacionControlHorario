@@ -225,21 +225,21 @@ class Tema:
             foreground=[("disabled", p.texto_suave)],
         )
         estilo.configure(
-            "Exito.TButton", background=p.exito, foreground="#FFFFFF",
+            "Exito.TButton", background=p.exito, foreground=p.primario_texto,
             font=self.f_negrita, padding=(self._px(14), self._px(11)), borderwidth=0,
         )
         estilo.map("Exito.TButton",
                    background=[("active", p.exito), ("disabled", p.borde)],
                    foreground=[("disabled", p.texto_suave)])
         estilo.configure(
-            "Peligro.TButton", background=p.error, foreground="#FFFFFF",
+            "Peligro.TButton", background=p.error, foreground=p.primario_texto,
             font=self.f_negrita, padding=(self._px(14), self._px(11)), borderwidth=0,
         )
         estilo.map("Peligro.TButton",
                    background=[("active", p.error), ("disabled", p.borde)],
                    foreground=[("disabled", p.texto_suave)])
         estilo.configure(
-            "Aviso.TButton", background=p.aviso, foreground="#FFFFFF",
+            "Aviso.TButton", background=p.aviso, foreground=p.primario_texto,
             font=self.f_negrita, padding=(self._px(14), self._px(11)), borderwidth=0,
         )
         estilo.map("Aviso.TButton",
@@ -272,22 +272,39 @@ class Tema:
         estilo.configure(
             "TCombobox", fieldbackground=p.superficie, background=p.superficie,
             foreground=p.texto, arrowcolor=p.texto_suave, bordercolor=p.borde,
-            padding=self._px(6),
+            lightcolor=p.borde, darkcolor=p.borde, padding=self._px(6),
         )
+        # La lista que despliega el combo es un widget clásico: no lee los
+        # estilos ttk y en el tema oscuro salía blanca.
+        for opcion, color in (("background", p.superficie),
+                              ("foreground", p.texto),
+                              ("selectBackground", p.seleccion),
+                              ("selectForeground", p.texto)):
+            self.raiz.option_add(f"*TCombobox*Listbox.{opcion}", color)
         estilo.map("TCombobox", fieldbackground=[("readonly", p.superficie)])
-        estilo.configure("TCheckbutton", background=p.superficie,
-                         foreground=p.texto, focuscolor=p.superficie)
-        estilo.map("TCheckbutton", background=[("active", p.superficie)])
+        for casilla in ("TCheckbutton", "TRadiobutton"):
+            estilo.configure(
+                casilla, background=p.superficie, foreground=p.texto,
+                focuscolor=p.superficie, indicatorbackground=p.superficie,
+                indicatorforeground=p.primario_texto,
+                upperbordercolor=p.texto_suave, lowerbordercolor=p.texto_suave,
+            )
+            estilo.map(
+                casilla, background=[("active", p.superficie)],
+                indicatorbackground=[("selected", p.primario)],
+            )
 
         # Tabla
         estilo.configure(
             "Treeview", background=p.superficie, fieldbackground=p.superficie,
             foreground=p.texto, borderwidth=0, rowheight=self._px(26),
-            font=self.f_normal,
+            font=self.f_normal, bordercolor=p.borde, lightcolor=p.superficie,
+            darkcolor=p.superficie,
         )
         estilo.configure(
             "Treeview.Heading", background=p.superficie_alt, foreground=p.texto_suave,
-            font=self.f_pequena, relief="flat", padding=self._px(7),
+            font=self.f_pequena, relief="flat",
+            padding=(self._px(2), self._px(7)),
         )
         estilo.map("Treeview.Heading", background=[("active", p.borde)])
         estilo.map("Treeview",

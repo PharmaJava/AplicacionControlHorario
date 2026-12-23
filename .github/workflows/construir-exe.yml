@@ -102,6 +102,41 @@ jobs:
                   'construir\instalador.iss'
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup ha fallado.' }
 
+      - name: Comprobar la actualización automática
+        shell: pwsh
+        # 1: se instala. 2: se actualiza con la misma orden que usa el programa.
+        # 3: el instalador no existe, y tiene que reabrirse el que había.
+        run: |
+          $setup = (Resolve-Path "dist\ControlHorario-Instalador-${{ steps.version.outputs.version }}.exe").Path
+          $app = $null
+          foreach ($vez in 1, 2, 3) {
+            if ($vez -eq 1) {
+              $p = Start-Process $setup -PassThru -ArgumentList `
+                '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ACTUALIZACION=1'
+              if (-not $p.WaitForExit(180000)) { throw 'El instalador se ha quedado esperando.' }
+              if ($p.ExitCode -ne 0) { throw "El instalador ha fallado ($($p.ExitCode))." }
+            } else {
+              $cual = if ($vez -eq 2) { $setup } else { 'C:\no-existe\instalador.exe' }
+              python -c "import sys; from pathlib import Path; from controlhorario.actualizaciones import instalar; instalar(Path(sys.argv[1]), Path(sys.argv[2]))" $cual $programa
+              if ($LASTEXITCODE -ne 0) { throw 'No se ha podido lanzar la actualización.' }
+            }
+            $app = $null
+            foreach ($espera in 1..60) {
+              Start-Sleep -Seconds 2
+              $app = @(Get-Process ControlHorario -ErrorAction SilentlyContinue)
+              if ($app) { break }
+            }
+            if (-not $app) { throw "Vez ${vez}: el programa no se ha vuelto a abrir." }
+            $programa = $app[0].Path
+            Write-Host "Vez ${vez}: abierto $programa"
+            if (-not (Test-Path (Join-Path (Split-Path $programa) 'unins000.exe'))) {
+              throw 'No se encuentra el desinstalador junto al programa.'
+            }
+            Start-Sleep -Seconds 5
+            Get-Process ControlHorario -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+
       - name: Nombrar los ejecutables
         shell: pwsh
         # Cada ejecutable se publica dos veces: con la versión en el nombre,

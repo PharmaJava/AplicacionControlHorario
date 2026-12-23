@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import datetime as dt
 import tkinter as tk
+from pathlib import Path
 from tkinter import messagebox, ttk
 
-from .. import db, migracion, normativa
+from .. import actualizaciones, db, migracion, normativa
 from ..config import Ajustes, directorio_datos
 from ..empaquetado import ruta_recurso
 from ..dominio import Trabajador, listar_trabajadores
 from ..seguridad import Cifrador, hash_secreto, verificar_secreto
 from ..version import NOMBRE_LARGO, __version__, credito
 from .dialogos import AsistenteInicial, DialogoAcceso
+from .actualizador import Actualizador
 from .tema import Tema, activar_nitidez
 from .vistas import VISTAS
 from .widgets import Aviso, Pastilla, centrar
@@ -40,6 +42,10 @@ class Aplicacion(tk.Tk):
         self._botones: dict[str, ttk.Button] = {}
         self.vista_actual = "fichar"
 
+        self._ultimo_uso = dt.datetime.now()
+        self._instalador: Path | None = None
+        self.actualizador = Actualizador(self)
+
         self._construir()
         self._poner_icono()
         self.aviso_flotante = Aviso(self, self.tema)
@@ -50,9 +56,16 @@ class Aplicacion(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self.cerrar)
         self.bind("<Control-q>", lambda _e: self.cerrar())
         self.bind("<F5>", lambda _e: self.refrescar_todo())
+        # Windows avisa de la rueda con <MouseWheel>; Linux, con dos botones.
+        self.bind("<MouseWheel>", lambda e: self._rueda(-e.delta / 120))
+        self.bind("<Button-4>", lambda _e: self._rueda(-1))
+        self.bind("<Button-5>", lambda _e: self._rueda(1))
+        for gesto in ("<KeyPress>", "<ButtonPress>"):
+            self.bind_all(gesto, self._en_uso, add="+")
 
         self.after(200, self._primera_ejecucion)
         self._vigilar_sesion()
+        self.actualizador.arrancar()
 
     # -- construcción -------------------------------------------------------- #
     def _construir(self) -> None:
@@ -105,7 +118,8 @@ class Aplicacion(tk.Tk):
         )
         ttk.Button(
             pie, text="  Cambiar tema", style="Nav.TButton",
-            command=self.alternar_tema, takefocus=False,
+            # Se deja para después: el propio botón se destruye al repintar.
+            command=lambda: self.after_idle(self.alternar_tema), takefocus=False,
         ).pack(fill="x")
         self._pintar_estado_sesion()
 
@@ -143,6 +157,11 @@ class Aplicacion(tk.Tk):
             boton.configure(
                 style="NavActivo.TButton" if otra == clave else "Nav.TButton"
             )
+
+    def _rueda(self, pasos: float) -> None:
+        vista = self._vistas.get(self.vista_actual)
+        if vista is not None and pasos:
+            vista.rueda(pasos)
 
     def refrescar_todo(self) -> None:
         self._cache_trabajadores = None
@@ -183,6 +202,19 @@ class Aplicacion(tk.Tk):
         self._renovar_sesion()
         db.registrar_auditoria(self.conexion, actor="admin", accion="ACCESO_ADMIN")
         return True
+
+    def _en_uso(self, _evento: tk.Event | None = None) -> None:
+        """Teclear o pulsar en una pantalla de gestión alarga la sesión.
+
+        Sólo ahí: en «Fichar» y en el Panel puede haber cualquiera, y sus
+        clics no deben mantener abierta la administración.
+        """
+        self._ultimo_uso = dt.datetime.now()
+        definicion = next((v for v in VISTAS if v[0] == self.vista_actual), None)
+        if definicion and definicion[2].requiere_admin and self.sesion_activa():
+            self._admin_hasta = dt.datetime.now() + dt.timedelta(
+                minutes=MINUTOS_SESION
+            )
 
     def _renovar_sesion(self) -> None:
         self._admin_hasta = dt.datetime.now() + dt.timedelta(minutes=MINUTOS_SESION)
@@ -238,6 +270,27 @@ class Aplicacion(tk.Tk):
             )
         self.after(30_000, self._vigilar_sesion)
 
+    def desocupada(self, segundos: int) -> bool:
+        """¿Nadie está usando el programa desde hace un rato?"""
+        fichar = self._vistas.get("fichar")
+        return (
+            not self.sesion_activa()
+            and getattr(fichar, "trabajador", None) is None
+            and self.grab_current() is None
+            and dt.datetime.now() - self._ultimo_uso > dt.timedelta(seconds=segundos)
+        )
+
+    def actualizar_con(self, instalador: Path, version: str) -> None:
+        """Cierra el programa y deja paso al instalador de la versión nueva."""
+        self.ajustes.version_intentada = version
+        self.ajustes.guardar()
+        db.registrar_auditoria(
+            self.conexion, actor=self.actor(), accion="ACTUALIZACION",
+            detalle=f"{__version__} -> {version}",
+        )
+        self._instalador = instalador
+        self.cerrar()
+
     def actor(self) -> str:
         return "admin" if self.sesion_activa() else "sistema"
 
@@ -252,15 +305,33 @@ class Aplicacion(tk.Tk):
         self.aviso_flotante.mostrar(texto, tono, milisegundos)
 
     def alternar_tema(self) -> None:
+        """Cambia de claro a oscuro, o al revés, en el momento.
+
+        Parte de los colores se fijan al crear cada pieza, así que se vuelve a
+        montar la ventana. Lo que estuviera a medio escribir se conserva,
+        salvo en «Fichar», donde se vuelve a pedir el código y el PIN.
+        """
         nuevo = self.tema.alternar()
         self.ajustes.tema = nuevo
         self.ajustes.guardar()
-        messagebox.showinfo(
-            "Tema cambiado",
-            "El tema se aplicará por completo al reiniciar la aplicación.",
-            parent=self,
-        )
-        self.refrescar_todo()
+
+        clave = self.vista_actual
+        lienzo = getattr(self._vistas[clave], "lienzo", None)
+        altura = lienzo.yview()[0] if lienzo else 0.0
+        borrador = _borrador(self._vistas[clave]) if clave != "fichar" else None
+        self.lateral.destroy()
+        self.contenido.destroy()
+        self._vistas = {}
+        self._botones = {}
+        self._construir()
+        if clave != "fichar":
+            self.navegar(clave)
+            if self.vista_actual == clave:
+                _recuperar(self._vistas[clave], borrador)
+                if lienzo:
+                    self.update_idletasks()
+                    self._vistas[clave].lienzo.yview_moveto(altura)
+        self.aviso_flotante.lift()
 
     # -- arranque ---------------------------------------------------------------- #
     def _primera_ejecucion(self) -> None:
@@ -361,17 +432,49 @@ class Aplicacion(tk.Tk):
             if self.ajustes.copia_automatica:
                 db.copia_seguridad(self.conexion, actor="cierre")
         except Exception as exc:  # no impedir el cierre por un fallo de copia
-            messagebox.showwarning(
-                "Copia de seguridad",
-                f"No se ha podido crear la copia automática:\n{exc}\n\n"
-                f"Tus datos siguen en {directorio_datos()}.",
-                parent=self,
-            )
+            if self._instalador is None:  # al actualizar no hay nadie delante
+                messagebox.showwarning(
+                    "Copia de seguridad",
+                    f"No se ha podido crear la copia automática:\n{exc}\n\n"
+                    f"Tus datos siguen en {directorio_datos()}.",
+                    parent=self,
+                )
         try:
             self.conexion.close()
         except Exception:
             pass
         self.destroy()
+        if self._instalador is not None:
+            actualizaciones.instalar(self._instalador)
+
+
+def _campos(widget: tk.Misc) -> list[ttk.Entry]:
+    """Campos de texto y desplegables que cuelgan de un widget, en orden."""
+    encontrados = [widget] if isinstance(widget, ttk.Entry) else []
+    for hijo in widget.winfo_children():
+        encontrados += _campos(hijo)
+    return encontrados
+
+
+def _borrador(vista: tk.Misc) -> tuple[list[str], dict[str, object]]:
+    casillas = {
+        nombre: valor.get() for nombre, valor in vars(vista).items()
+        if isinstance(valor, tk.Variable)
+    }
+    return [campo.get() for campo in _campos(vista)], casillas
+
+
+def _recuperar(vista: tk.Misc, borrador: tuple[list[str], dict[str, object]]) -> None:
+    textos, casillas = borrador
+    for campo, texto in zip(_campos(vista), textos, strict=True):
+        if isinstance(campo, ttk.Combobox):
+            campo.set(texto)
+        else:
+            campo.delete(0, "end")
+            campo.insert(0, texto)
+    for nombre, valor in casillas.items():
+        getattr(vista, nombre).set(valor)
+    vista.refrescar()
 
 
 def ejecutar() -> None:

@@ -1,6 +1,6 @@
 # Normativa aplicable al registro de jornada
 
-**Fecha de esta revisión: septiembre de 2026.**
+**Fecha de esta revisión: 23 de diciembre de 2026.**
 
 Este documento explica en qué se apoya cada decisión del programa. No es
 asesoramiento jurídico: antes de cambiar la organización del trabajo,
@@ -12,10 +12,15 @@ consúltalo con tu asesoría laboral y con el convenio colectivo aplicable.
 
 Conviene decirlo claro, porque hay mucha confusión comercial al respecto:
 
-> **En septiembre de 2026 la norma que obliga al registro de jornada sigue
+> **En diciembre de 2026 la norma que obliga al registro de jornada sigue
 > siendo el artículo 34.9 del Estatuto de los Trabajadores, en la redacción
 > que le dio el Real Decreto-ley 8/2019, de 8 de marzo.** No hay ninguna
 > norma nueva de registro horario publicada en el BOE.
+
+El Estatuto se ha modificado varias veces este otoño (Reales Decretos-ley
+31/2026, 39/2026 y 42/2026), pero sobre permisos, adaptación y reducción de
+jornada e igualdad retributiva. Por lo que recogen los resúmenes consultados,
+no tocan el registro de jornada ni los límites de la tabla de abajo.
 
 ### 1.1 La obligación básica
 
@@ -40,12 +45,23 @@ accesible. Lo que sí exige la jurisprudencia es que refleje el horario
 | Norma | Qué exige | Alerta del programa |
 |---|---|---|
 | Art. 34.1 ET | 40 h semanales de promedio en cómputo anual | `EXCESO_SEMANAL` |
-| Art. 34.3 ET | Máximo 9 h ordinarias diarias, salvo convenio | `JORNADA_DIARIA` |
-| Art. 34.3 ET | **12 h** mínimas entre el fin de una jornada y el inicio de la siguiente | `DESCANSO_ENTRE_JORNADAS` |
+| Art. 34.3 ET | Máximo 9 h ordinarias diarias, salvo convenio (8 h para menores de 18). En jornada partida se suman mañana y tarde | `JORNADA_DIARIA` |
+| Art. 34.3 ET | **12 h** mínimas entre el fin de una jornada y el inicio de la siguiente, contadas de un día a otro: el mediodía de la jornada partida no es descanso entre jornadas | `DESCANSO_ENTRE_JORNADAS` |
 | Art. 34.4 ET | Pausa ≥ 15 min si la jornada continuada supera 6 h (30 min para menores de 18 a partir de 4 h 30) | `PAUSA_INSUFICIENTE` |
-| Art. 37.1 ET | Descanso semanal de día y medio ininterrumpido (dos días para menores) | `DESCANSO_SEMANAL` |
-| Art. 35.2 ET | Máximo 80 horas extraordinarias al año | `HORAS_EXTRA_ANUALES` |
+| Art. 37.1 ET | Descanso semanal de día y medio ininterrumpido (dos días para menores), acumulable en 14 días. Se **suma** a las 12 h diarias: 48 h seguidas | `DESCANSO_SEMANAL` |
+| Art. 35.2 ET | Máximo 80 horas extraordinarias al año, sin contar las compensadas con descanso en cuatro meses | `HORAS_EXTRA_ANUALES` |
 | Art. 35.5 ET | Registro específico de las horas extraordinarias | Cómputo por semana y año en los informes |
+| Art. 12.4.c) ET | A tiempo parcial, totalizar el registro cada mes y entregar copia con la nómina | Totales por mes en el informe individual |
+
+Sobre el **descanso semanal**: la sentencia del Tribunal Supremo 274/2026, de
+12 de marzo, entiende que el día y medio (36 h) no absorbe las 12 h entre
+jornadas. El programa marca como **grave** no llegar a 36 h y reúne en un solo
+**aviso** por persona las semanas que se quedan entre 36 y 48 h (por ejemplo,
+librar del sábado a las 13:30 al lunes a las 9:30), porque el caso juzgado partía de un convenio propio y
+conviene que lo valore tu asesoría.
+
+Los avisos son orientativos: el programa no sabe si una semana larga responde a
+una distribución irregular pactada o si las horas se compensaron después.
 
 ### 1.3 Protección de datos
 
@@ -87,19 +103,20 @@ obligatorio algo que aún no lo es.
 
 ### 2.1 El real decreto de registro horario digital
 
-Está **en tramitación, no aprobado**. Situación a septiembre de 2026:
+Está **en tramitación, no aprobado**. Situación a 23 de diciembre de 2026:
 
 - El Ministerio de Trabajo elaboró un borrador que obligaría al registro
   **digital**, con trazabilidad, inmutabilidad, acceso remoto de la Inspección
   e interoperabilidad.
 - El **Consejo de Estado emitió dictamen desfavorable** (dictamen núm.
-  188/2026, de 19 de marzo de 2026), concluyendo que no procede aprobar el
+  188/2026, de marzo de 2026), concluyendo que no procede aprobar el
   real decreto proyectado. Objeciones principales: infravaloración del impacto
   económico en pymes, obligaciones que exceden lo reglamentario y deberían ir
   por ley, insuficiente protección de datos y periodo de adaptación demasiado
   corto.
-- En julio de 2026 se aplazó su aprobación a septiembre de 2026 para revisar
-  el texto. **No hay fecha confirmada ni publicación en el BOE.**
+- Se aplazó primero a septiembre para revisar el texto y no llegó a aprobarse
+  antes de las elecciones generales del 29 de noviembre. **No hay fecha
+  prevista ni publicación en el BOE**, y depende ya del próximo Gobierno.
 
 **Qué implica para ti:** hoy no estás obligado a nada de esto. Pero el programa
 ya lo cumple, porque son buenas prácticas con independencia de la norma y
@@ -215,13 +232,20 @@ Normativa (texto consolidado en el BOE):
 - [LO 3/2018 de Protección de Datos y garantía de los derechos digitales](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673)
 - [Guía de la ITSS sobre registro de jornada](https://www.mites.gob.es/itss/web/Sala_de_comunicaciones/Noticias/)
 
-Estado de la tramitación del real decreto (consultado en septiembre de 2026):
+Estado de la tramitación del real decreto (consultado en diciembre de 2026;
+son webs especializadas, no fuentes oficiales):
 
+- [Estado tras las elecciones del 29 de noviembre](https://controllaboral.es/ultimas-noticias-registro-horario-digital/)
+- [Estado de la norma](https://www.elregistrodejornada.com/la-ley/estado-de-la-norma)
 - [Estado de la normativa de registro horario digital](https://esisoluciones.es/fichajes/registro-horario-digital-2026-estado-normativa/)
 - [Aplazamiento a septiembre de 2026](https://registrohorariodigital.es/registro-horario-digital-se-aplaza-septiembre/)
 - [Dictamen del Consejo de Estado y efectos para pymes](https://mifichajelegal.com/blog/dictamen-consejo-estado-registro-horario-digital-pymes-que-pasa-ahora/)
 - [Borrador del real decreto (portal de participación del Ministerio de Trabajo)](https://expinterweb.mites.gob.es/participa/listado/download/6cb63e79-48a8-4e99-9784-3a0b26ae6106)
 - [Requisitos técnicos del borrador](https://mifichajelegal.com/blog/checklist-software-fichaje-requisitos-tecnicos-decreto-2026/)
+
+Descanso semanal (STS 274/2026):
+
+- [Descanso diario y semanal: la regla de las 48 horas](https://www.martinezechevarria.com/blog/descanso-diario-y-descanso-semanal-la-regla-de-las-48-horas-el-tribunal-supremo-obliga-a-revisar-calendarios-y-turnos/)
 
 Sanciones y jornada de 37,5 horas:
 

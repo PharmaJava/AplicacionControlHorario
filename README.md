@@ -5,7 +5,7 @@
 
 <p align="center">
   <b>Registro de jornada laboral para pequeñas empresas.</b><br>
-  Conforme al artículo 34.9 del Estatuto de los Trabajadores · versión 2026.1.0
+  Conforme al artículo 34.9 del Estatuto de los Trabajadores · versión 2026.1.1
 </p>
 
 ---
@@ -137,7 +137,15 @@ directo antiguo cuanto antes.
 
 ### Actualizar de una versión a otra
 
-De la 2026 en adelante no hay nada que hacer: se instala encima. El instalador
+Desde la 2026.1.1 el programa instalado **se actualiza solo**: busca la última
+versión publicada en este repositorio y la instala cuando nadie lo está usando.
+Se comprueba a mano o se desactiva en **Acerca de**. La portátil, y la instalada
+para todos los usuarios del equipo, avisan de que hay versión nueva y llevan a la
+descarga, pero no se instalan solas. No envía datos de la
+empresa ni de la plantilla.
+
+La 2026.1.0 todavía no sabía hacerlo: hay que instalar la nueva encima, una sola
+vez. El instalador
 comparte identidad entre versiones, así que reemplaza la anterior en vez de
 añadir una segunda entrada, y los datos ni se tocan.
 
@@ -253,11 +261,12 @@ acceso a nada. Lo que abre la gestión es la contraseña de administración.
 | Pantalla | Para qué sirve |
 |---|---|
 | **Fichar** | El terminal. Cada persona entra con su código y su PIN y registra entrada, pausa o salida. Basta con teclear las primeras letras del nombre o del código: la lista propone el resto. |
-| **Panel** | Quién está trabajando ahora, horas del día y avisos de cumplimiento. Con **doble clic** sobre alguien se registra su salida (pide la contraseña de administración y el fichaje queda marcado como hecho desde el panel). |
+| **Panel** | Quién está trabajando ahora, horas del día y avisos de cumplimiento. Con **doble clic** sobre alguien se registra su salida (pide la contraseña de administración y el fichaje queda marcado como hecho desde el panel). Si la entrada es de otro día, pregunta a qué hora salió. |
 | **Equipo** | Altas, bajas, reactivaciones, PIN, fichajes manuales y entrega del registro individual. |
 | **Registros** | Jornadas de cada persona y rectificación de fichajes. |
 | **Informes** | Informe imprimible para la Inspección, Excel para la empresa, CSV para la gestoría y expediente JSON. |
 | **Ajustes** | Datos de empresa, límites de jornada, arranque automático, importación del histórico, contraseña, copias e integridad. |
+| **Acerca de** | Versión instalada, actualizaciones y enlaces. |
 
 Deja el programa abierto en **Fichar**: es la pantalla pensada para un puesto
 compartido, y vuelve sola a la pantalla de acceso unos segundos después de cada
@@ -265,7 +274,7 @@ fichaje.
 
 ### Acceder a la gestión
 
-**Fichar** y **Panel** están siempre disponibles: cualquiera puede fichar sin
+**Fichar**, **Panel** y **Acerca de** están siempre disponibles: cualquiera puede fichar sin
 contraseña, que para eso está el terminal.
 
 **Equipo, Registros, Informes y Ajustes** piden la contraseña de
@@ -301,8 +310,8 @@ Inspección suele mirar (descansos, jornadas sin cerrar, trabajadores sin PIN).
 ### Corregir un fichaje
 
 Los fichajes **no se editan ni se borran**. Para corregir uno, en
-**Registros** marca «Ver fichajes sueltos», selecciona la hora equivocada y
-pulsa **Rectificar**. Se anexa una corrección con tu nombre, la fecha y el
+**Registros** haz doble clic en el día y, después, en la hora equivocada (o
+selecciónala y pulsa **Rectificar**). Se anexa una corrección con tu nombre, la fecha y el
 motivo, y el dato original se conserva. Es lo que permite justificar la
 corrección si alguien la cuestiona.
 
@@ -349,7 +358,7 @@ seguridad completa y suficiente.
 El detalle de qué exige la ley, qué cubre el programa y qué está todavía en
 tramitación está en **[docs/NORMATIVA.md](docs/NORMATIVA.md)**.
 
-En resumen, a septiembre de 2026:
+En resumen, a diciembre de 2026:
 
 - Lo que obliga hoy es el **art. 34.9 ET** (Real Decreto-ley 8/2019). El
   programa lo cumple.
