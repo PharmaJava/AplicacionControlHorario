@@ -45,7 +45,7 @@ def test_no_se_queda_bloqueado(monkeypatch, tmp_path):
     # Nada que salga del programa: ni red, ni navegador, ni arranque de Windows.
     monkeypatch.setattr(actualizaciones, "buscar", lambda: None)
     monkeypatch.setattr(restablecer, "pedir_permiso", lambda *a: False)
-    monkeypatch.setattr(arranque, "activar", lambda *a, **k: None)
+    monkeypatch.setattr(arranque, "activar", lambda *a, **k: tmp_path)
     monkeypatch.setattr(arranque, "desactivar", lambda *a, **k: None)
     monkeypatch.setattr(vistas, "_abrir", lambda *a: None)
     monkeypatch.setattr(vistas.webbrowser, "open", lambda *a, **k: True)
